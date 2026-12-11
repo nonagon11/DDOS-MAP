@@ -3,7 +3,7 @@ const app = express();
 
 // ---------- Cloudflare Radar ----------
 const CF_URL =
-  "https://api.cloudflare.com/client/v4/radar/attacks/layer7/top/attacks?limit=10&dateRange=1d&format=json";
+  "https://api.cloudflare.com/client/v4/radar/attacks/layer7/top/attacks?limit=100&dateRange=1d&format=json";
 
 async function fetchAttacks() {
   // Fail early with a clear message if .env wasn't loaded
