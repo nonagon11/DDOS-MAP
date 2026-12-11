@@ -1,122 +1,57 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useMemo, useState } from "react";
+import AttackGlobe from "./components/AttackGlobe.jsx";
+import Sidebar from "./components/Sidebar.jsx";
+import { useAttacks } from "./hooks/useAttacks.js";
+import { useWindowSize } from "./hooks/useWindowSize.js";
+import { buildGlobeData } from "./lib/attackData.js";
+import "./App.css";
+
+const NO_ATTACKS = [];
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { attacks, error, lastUpdated, loading, retry } = useAttacks();
+  const { width, height } = useWindowSize();
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [focus, setFocus] = useState(null);
+
+  // Recompute only when new data arrives. Keeping the same arrays between renders matters:
+  // the globe restarts its arc animations whenever it receives a new arcs array.
+  const globe = useMemo(() => buildGlobeData(attacks ?? NO_ATTACKS), [attacks]);
+
+  function handleSelectPair(pair) {
+    if (!pair.target) return;
+    setFocus({ ...pair.target }); // a new object each click, so clicking the same row again re-flies
+    setAutoRotate(false);         // otherwise the globe would spin away from what you picked
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <div className="app">
+      <AttackGlobe
+        width={width}
+        height={height}
+        arcs={globe.arcs}
+        rings={globe.rings}
+        points={globe.points}
+        countryTotals={globe.countryTotals}
+        maxTargetShare={globe.maxTargetShare}
+        autoRotate={autoRotate}
+        focus={focus}
+      />
+      <Sidebar
+        pairs={globe.pairs}
+        maxSize={globe.maxSize}
+        totalShare={globe.totalShare}
+        unplotted={globe.unplotted}
+        loading={loading}
+        error={error}
+        lastUpdated={lastUpdated}
+        onRetry={retry}
+        onSelectPair={handleSelectPair}
+        autoRotate={autoRotate}
+        onToggleAutoRotate={() => setAutoRotate((on) => !on)}
+      />
+    </div>
+  );
 }
 
-export default App
+export default App;
